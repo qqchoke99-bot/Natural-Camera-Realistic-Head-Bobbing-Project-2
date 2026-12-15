@@ -1,7 +1,9 @@
 name: probe xmake options
 
 on:
-  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/probe-xmake.yml"
 
 jobs:
   probe:
