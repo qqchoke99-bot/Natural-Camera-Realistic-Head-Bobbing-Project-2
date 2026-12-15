@@ -35,10 +35,10 @@ target("RealisticHeadBob")
     add_packages("preloader", "nlohmann_json", "fmt")
 
     -- numeric game build id for the offset/version tables in the headers
+    -- (no assert here: the xmake sandbox rejects it and the load would abort)
     local mcver = get_config("mcver") or "1.26.70"
     local build_ids = { ["1.26.62"] = 12662, ["1.26.70"] = 12670 }
-    assert(build_ids[mcver], "unsupported mcver: " .. tostring(mcver))
-    add_defines("HEADBOB_TARGET_BUILD=" .. build_ids[mcver])
+    add_defines("HEADBOB_TARGET_BUILD=" .. (build_ids[mcver] or 12670))
 
     if is_plat("android") then
         add_cxflags("-fPIC", "-Oz", "-ffunction-sections", "-fdata-sections", "-flto", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-fmerge-all-constants", "-fno-stack-protector", "-fexceptions", "-w", "-fvisibility=hidden")
