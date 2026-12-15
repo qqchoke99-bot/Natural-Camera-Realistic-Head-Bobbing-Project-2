@@ -34,7 +34,7 @@ struct GameProfile {
     std::array<SignaturePatterns, SignatureCount> signatures{};
 };
 
-inline constexpr std::size_t kGameProfileCount = 2;
+inline constexpr std::size_t kGameProfileCount = 3;
 
 inline constexpr std::array<GameProfile, kGameProfileCount> kGameProfiles{{
     GameProfile{
@@ -72,6 +72,36 @@ inline constexpr std::array<GameProfile, kGameProfileCount> kGameProfiles{{
         "1.26.62",
         0x228,
         0x238,
+        0x28,
+        {{
+            SignaturePatterns{{ // NormalTick
+                "? ? ? FC ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? 91 ? ? ? D1 54 D0 3B D5 F3 03 00 AA ? ? ? F9 ? ? ? F8 ? ? ? 39",
+            }},
+            SignaturePatterns{{ // CameraBlendSystemTick
+                "? ? ? D1 ? ? ? 6D ? ? ? 6D ? ? ? 6D ? ? ? 6D ? ? ? A9 ? ? ? F9 ? ? ? A9 ? ? ? A9 ? ? ? 91 55 D0 3B D5 F3 03 01 AA F4 03 00 AA ? ? ? F9 ? ? ? 91 ? ? ? 91",
+            }},
+        }},
+    },
+    // 1.26.70 (libminecraftpe.so build 2026-12-08, 344 MB) - checked against the
+    // 26_70 library (26_70_lib.zip, super-winner parts):
+    //   signatures - both patterns still match exactly once,
+    //                NormalTick @ 0xA4D327C, CameraBlendSystemTick @ 0x10D52B5C
+    //                (both functions moved; the patterns are unchanged)
+    //   cameraRotation 0x28 - unchanged; the tick body still writes the quat
+    //                with `stur q0, [x19, #0x28]` and the prologue passes
+    //                camera+0x28 along (`add x1, x1, #0x28`)
+    //   actor components - both moved +0x8 in this build (same failure mode as
+    //                1.26.62's +0x20: the component table gained an entry):
+    //                  state vector 0x230 - Vec3 getter @0xF56AC98:
+    //                    ldr x8, [x0, #0x230]; ldp s0, s1, [x8];
+    //                    ldr s2, [x8, #8]; ret
+    //                  actor rotation 0x240 - single-field setters @0xF56BE78
+    //                    and the two following (+4), (+8): current pitch/yaw
+    //                    then previous, so the Vec2 the mod reads is at +0
+    GameProfile{
+        "1.26.70",
+        0x230,
+        0x240,
         0x28,
         {{
             SignaturePatterns{{ // NormalTick

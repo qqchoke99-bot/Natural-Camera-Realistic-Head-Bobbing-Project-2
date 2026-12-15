@@ -1,14 +1,15 @@
 {
   "schema_version": 1,
   "id": "realistic_headbob",
-  "version": "2.3.1-1.26.62",
+  "version": "2.4.0",
   "minecraft_versions": [
-    "1.26.62.1"
+    "1.26.62.1",
+    "1.26.70.3"
   ],
   "info": {
     "name": "Realistic Head Bob",
     "author": "port",
-    "description": "Step head-bob + cinematic pitch/roll/sway. Built on CameraOverhaul hooks for 1.26.50+.",
+    "description": "Step head-bob + cinematic pitch/roll/sway. Built on CameraOverhaul hooks for 1.26.62+.",
     "homepage_url": "",
     "icon": "assets/icon.png",
     "tags": [
@@ -21,7 +22,8 @@
       "*.levipack"
     ],
     "labels": {
-      "RealisticHeadBob.levipack": "LeviPack"
+      "RealisticHeadBob-1.26.62.levipack": "LeviPack 1.26.62",
+      "RealisticHeadBob-1.26.70.levipack": "LeviPack 1.26.70"
     }
   }
 }

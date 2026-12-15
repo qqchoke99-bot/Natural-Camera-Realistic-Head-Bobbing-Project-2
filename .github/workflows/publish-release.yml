@@ -35,7 +35,7 @@ jobs:
       # One .levipack per game build; the signature profile is pinned per package.
       - name: Build and package
         run: |
-          for mcver in 1.26.50 1.26.62; do
+          for mcver in 1.26.50 1.26.62 1.26.70; do
             xmake f -y -p android -a arm64-v8a -m release --ndk=${{ steps.ndk.outputs.ndk-path }} --mcver="$mcver"
             xmake -y
           done
@@ -45,7 +45,7 @@ jobs:
           RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           TAG: ${{ github.ref_name }}
           PUBLIC_REPO: DrukisMC/CameraOverhaul-Releases
-          PACKAGES: build/android/arm64-v8a/release/CameraOverhaul-1.26.50.levipack build/android/arm64-v8a/release/CameraOverhaul-1.26.62.levipack
+          PACKAGES: build/android/arm64-v8a/release/CameraOverhaul-1.26.50.levipack build/android/arm64-v8a/release/CameraOverhaul-1.26.62.levipack build/android/arm64-v8a/release/CameraOverhaul-1.26.70.levipack
           MOD_NAME: CameraOverhaul
         run: |
           set -euo pipefail
@@ -93,7 +93,7 @@ jobs:
           fi
           NOTES="$(git tag -l --format='%(contents)' "$TAG" 2>/dev/null || true)"
           if [ -z "${NOTES// }" ]; then
-            NOTES="$MOD_NAME $TAG for Minecraft Bedrock 1.26.50.1 and 1.26.62.1 (LeviLauncher)."
+            NOTES="$MOD_NAME $TAG for Minecraft Bedrock 1.26.50.1, 1.26.62.1 and 1.26.70.3 (LeviLauncher)."
           fi
           if GH_TOKEN="$RELEASE_TOKEN" gh release view "$TAG" --repo "$PUBLIC_REPO" >/dev/null 2>&1; then
             echo "release $TAG exists, uploading asset"

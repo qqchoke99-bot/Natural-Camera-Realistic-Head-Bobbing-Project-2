@@ -3,6 +3,7 @@
 #include "config/ConfigManager.hpp"
 #include "module/CameraOverhaulModule.hpp"
 
+#include <cameraoverhaul/Version.hpp>
 #include <pl/ModMenu.hpp>
 #include <pl/ModMenuConfig.hpp>
 
@@ -437,7 +438,8 @@ void registerWithLauncher() {
     pl::modmenu::ModuleBuilder builder{std::string(CameraOverhaulModule::moduleId),
                                        std::string(CameraOverhaulModule::name)};
 
-    builder.description("Step head-bob + cinematic pitch/roll/sway (1.26.62)")
+    builder.description("Step head-bob + cinematic pitch/roll/sway (" +
+                        std::string(cameraoverhaul::TargetGameVersion) + ")")
            .defaultEnabled(mod.enabled())
            .hideInHudEditor(true)
            .onToggle(onToggle)

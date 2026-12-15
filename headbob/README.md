@@ -3,12 +3,14 @@
 Step head-bob integrated into the cinematic camera, for Minecraft Bedrock on
 Android via LeviLauncher.
 
-**Build: 1.26.62.** This tree is the 2.0.0 sources pinned to game build
-1.26.62 - actor offsets `0x228` / `0x238`, signatures re-verified against that
-library (`CameraBlendSystemTick` `0x11EA58CC`, `NormalTick` `0xAF5E7A0`, one hit
-each; `python3 scripts/verify_signatures.py <libminecraftpe.so>` reproduces it).
-Other game builds need their own package: the offsets are compile-time
-constants, not runtime lookups.
+**Builds: 1.26.62 and 1.26.70** - one `.levipack` per game build (`--mcver`),
+like the root CameraOverhaul project. The actor component offsets are pinned at
+compile time and differ per build: `0x228` / `0x238` on 1.26.62, `0x230` /
+`0x240` on 1.26.70 (the component table moved `+0x8` again). Signatures are
+shared: both patterns match each library once (`CameraBlendSystemTick`
+`0x11EA58CC` on 1.26.62 / `0x10D52B5C` on 1.26.70, `NormalTick` `0xAF5E7A0` /
+`0xA4D327C`; `python3 scripts/verify_signatures.py <libminecraftpe.so>`
+reproduces it). Other game builds need their own package.
 
 ---
 
@@ -134,15 +136,15 @@ library once each, so they are byte-for-byte as you wrote them.
 
 | File | Change | Why |
 |---|---|---|
-| `include/cameraoverhaul/sdk/offsets/World.hpp` | `0x208`/`0x218` -> `0x228`/`0x238` | the actor state vector and rotation moved in 1.26.62; with the old values the pointer lands on the wrong member |
-| `include/cameraoverhaul/Version.hpp` | `2.0.0-1.26.62`, description mentions 1.26.62 | version string feeds the manifest |
-| `levimod.json` | `2.0.0-1.26.62`, `minecraft_versions: ["1.26.62.1"]` | one package per build; the offsets are compile-time constants |
+| `include/cameraoverhaul/sdk/offsets/World.hpp` | `0x208`/`0x218` -> per-build `0x228`/`0x238` (1.26.62) or `0x230`/`0x240` (1.26.70) | the actor state vector and rotation moved in 1.26.62 (`+0x20`) and again in 1.26.70 (`+0x8`); with the wrong values the pointer lands on the wrong member |
+| `include/cameraoverhaul/Version.hpp` | `2.4.0` base, manifest gets `-<mcver>` appended | version string feeds the manifest |
+| `levimod.json` | `2.4.0`, `minecraft_versions: ["1.26.62.1", "1.26.70.3"]` | one package per build; the offsets are compile-time constants |
 | `src/launcher/ModMenu.cpp` | dropped the inline Radio option list from the `headBobMode` entry | `ModuleBuilder::config` takes at most 7 arguments in every released preloader - the 8-argument call never compiled |
 | `include/cameraoverhaul/events/EventBus.hpp` | lock-free, allocation-free publish | see Performance above |
 | `src/module/CameraOverhaulModule.{hpp,cpp}` | `headBobMode` parsed into an enum on config load | no `std::string` comparisons in the frame path |
 
 Everything else - the bob maths, the mode presets, the config keys, the
-cinematic pitch/roll/sway, the packaging script, the icon - is untouched.
+cinematic pitch/roll/sway, the icon - is untouched.
 
 
 Built on the **CameraOverhaul** hook path, pinned to 1.26.62.

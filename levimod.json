@@ -4,7 +4,8 @@
   "version": "1.1.5-beta",
   "minecraft_versions": [
     "1.26.50.1",
-    "1.26.62.1"
+    "1.26.62.1",
+    "1.26.70.3"
   ],
   "info": {
     "name": "CameraOverhaul",
@@ -23,7 +24,8 @@
     ],
     "labels": {
       "CameraOverhaul-1.26.50.levipack": "LeviPack 1.26.50",
-      "CameraOverhaul-1.26.62.levipack": "LeviPack 1.26.62"
+      "CameraOverhaul-1.26.62.levipack": "LeviPack 1.26.62",
+      "CameraOverhaul-1.26.70.levipack": "LeviPack 1.26.70"
     }
   }
 }

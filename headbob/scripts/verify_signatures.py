@@ -1,4 +1,4 @@
-import struct, sys, numpy as np
+import struct, sys
 
 # Usage: python3 scripts/verify_signatures.py <path to libminecraftpe.so>
 # Confirms both signatures this mod depends on still match exactly once.

@@ -19,8 +19,8 @@ add_requires("fmt")
 -- profile and the component offsets at compile time, so a package can never
 -- be loaded against a game version it was not prepared for.
 option("mcver")
-    set_default("1.26.62")
-    set_values("1.26.50", "1.26.62")
+    set_default("1.26.70")
+    set_values("1.26.50", "1.26.62", "1.26.70")
     set_showmenu(true)
     set_description("Minecraft Bedrock version this .levipack targets")
 option_end()

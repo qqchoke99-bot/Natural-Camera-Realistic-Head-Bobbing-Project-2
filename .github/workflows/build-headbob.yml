@@ -1,7 +1,8 @@
 name: Build Realistic Head Bob
 
 # standalone project in headbob/ (CameraOverhaul base + integrated step bob),
-# built with xmake exactly like its own repo.
+# built with xmake exactly like its own repo. One .levipack per game build:
+# the actor component offsets are pinned at compile time (`mcver`).
 
 on:
   push:
@@ -14,10 +15,24 @@ on:
       - "headbob/**"
       - ".github/workflows/build-headbob.yml"
   workflow_dispatch:
+    inputs:
+      mcver:
+        description: "Minecraft Bedrock version to build for"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - "1.26.62"
+          - "1.26.70"
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mcver: ["1.26.62", "1.26.70"]
     steps:
       - uses: actions/checkout@v4
 
@@ -29,14 +44,15 @@ jobs:
         with:
           ndk-version: r28c
 
-      - name: Build and package
+      - name: Build and package ${{ matrix.mcver }}
         id: build
         continue-on-error: true
+        if: github.event.inputs.mcver == '' || github.event.inputs.mcver == 'all' || github.event.inputs.mcver == matrix.mcver
         run: |
           # -P: build headbob/ as its own project. Without it xmake finds this
           # repository's root xmake.lua and builds CameraOverhaul instead.
           set -o pipefail
-          xmake f -y -P headbob -p android -a arm64-v8a -m release --ndk=${{ steps.ndk.outputs.ndk-path }} 2>&1 | tee headbob/build-config.log
+          xmake f -y -P headbob -p android -a arm64-v8a -m release --ndk=${{ steps.ndk.outputs.ndk-path }} --mcver=${{ matrix.mcver }} 2>&1 | tee headbob/build-config.log
           xmake -y -P headbob -v 2>&1 | tee headbob/build.log
 
       # run logs live on storage some clients cannot reach, so republish the tail
@@ -101,8 +117,8 @@ jobs:
           ls -la headbob/build 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
-        if: steps.build.outcome == 'success'
+        if: steps.build.outcome == 'success' && (github.event.inputs.mcver == '' || github.event.inputs.mcver == 'all' || github.event.inputs.mcver == matrix.mcver)
         with:
-          name: RealisticHeadBob-1.26.62
+          name: RealisticHeadBob-${{ matrix.mcver }}
           path: "**/*.levipack"
           if-no-files-found: error

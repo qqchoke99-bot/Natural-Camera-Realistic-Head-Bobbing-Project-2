@@ -15,6 +15,16 @@ add_requires("preloader")
 add_requires("nlohmann_json v3.11.3")
 add_requires("fmt")
 
+-- One .levipack per Minecraft build, like the root CameraOverhaul project.
+-- The value pins the actor component offsets at compile time (World.hpp), so a
+-- package can never use offsets from another game version.
+option("mcver")
+    set_default("1.26.70")
+    set_values("1.26.62", "1.26.70")
+    set_showmenu(true)
+    set_description("Minecraft Bedrock version this .levipack targets")
+option_end()
+
 target("RealisticHeadBob")
     set_kind("shared")
     set_languages("c++20")
@@ -23,6 +33,12 @@ target("RealisticHeadBob")
     add_includedirs("include", {public = true})
     add_includedirs("src")
     add_packages("preloader", "nlohmann_json", "fmt")
+
+    -- numeric game build id for the offset/version tables in the headers
+    local mcver = get_config("mcver") or "1.26.70"
+    local build_ids = { ["1.26.62"] = 12662, ["1.26.70"] = 12670 }
+    assert(build_ids[mcver], "unsupported mcver: " .. tostring(mcver))
+    add_defines("HEADBOB_TARGET_BUILD=" .. build_ids[mcver])
 
     if is_plat("android") then
         add_cxflags("-fPIC", "-Oz", "-ffunction-sections", "-fdata-sections", "-flto", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-fmerge-all-constants", "-fno-stack-protector", "-fexceptions", "-w", "-fvisibility=hidden")
@@ -48,7 +64,9 @@ target("RealisticHeadBob")
         table.insert(args, path.join(os.projectdir(), "assets", "icon.png"))
         table.insert(args, "--version-header")
         table.insert(args, path.join(os.projectdir(), "include", "cameraoverhaul", "Version.hpp"))
+        table.insert(args, "--minecraft-version")
+        table.insert(args, mcver)
         table.insert(args, "--output")
-        table.insert(args, path.join(target:targetdir(), "RealisticHeadBob.levipack"))
+        table.insert(args, path.join(target:targetdir(), "RealisticHeadBob-" .. mcver .. ".levipack"))
         os.vrunv(python.program, args)
     end)

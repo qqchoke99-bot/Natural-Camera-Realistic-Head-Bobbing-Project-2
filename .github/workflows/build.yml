@@ -15,6 +15,7 @@ on:
           - all
           - "1.26.50"
           - "1.26.62"
+          - "1.26.70"
 
 jobs:
   build:
@@ -22,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mcver: ["1.26.50", "1.26.62"]
+        mcver: ["1.26.50", "1.26.62", "1.26.70"]
     steps:
       - uses: actions/checkout@v4
 

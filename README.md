@@ -10,6 +10,7 @@ Pitch when you accelerate or fall, roll when you turn, sway when idle.
 2. Import the `.levipack` that matches your game build:
    - `CameraOverhaul-1.26.50.levipack` for Minecraft 1.26.50
    - `CameraOverhaul-1.26.62.levipack` for Minecraft 1.26.62
+   - `CameraOverhaul-1.26.70.levipack` for Minecraft 1.26.70
 3. Enable CameraOverhaul and launch that Minecraft version.
 
 Each package is compiled for exactly one game build: the signature patterns and
@@ -27,21 +28,28 @@ Everything build-specific lives in one table:
 |---|---|---|
 | `1.26.50` | 1.26.50.1 | shipped and played |
 | `1.26.62` | 1.26.62.1 | shipped and played; verified in game (1.1.5-beta-1.26.62) |
+| `1.26.70` | 1.26.70.3 | signatures and offsets checked against the 26_70 library |
 
 Scan result for the 1.26.62 library (342 MB, `aarch64`): both patterns match
 **exactly once**, `NormalTick` @ `0xAF5E7A0`, `CameraBlendSystemTick` @
 `0x11EA58CC`. The rotation quaternion in the camera component is still at
 `+0x28` (`ldur q0, [x22, #0x28]` / `stur q0, [x20, #0x28]` in the tick body).
 
+Scan result for the 1.26.70 library (344 MB): both patterns still match
+**exactly once**, `NormalTick` @ `0xA4D327C`, `CameraBlendSystemTick` @
+`0x10D52B5C` (both functions moved, patterns unchanged). The camera rotation is
+still `+0x28` (tick body writes `stur q0, [x19, #0x28]`), but the **actor
+component offsets moved `+0x8`** — `0x230`/`0x240`.
+
 The **actor component offsets moved `+0x20`** in 1.26.62, which is what the
 first 1.26.62 test tripped over and the reason the guard exists (`0x208`/`0x218` no longer hold component
 pointers). The new values come from the binary itself:
 
-| Field | 1.26.50 | 1.26.62 | Evidence in 1.26.62 |
-|---|---|---|---|
-| state vector component | `0x208` | `0x228` | `Vec3` getter @ `0xFD8ED18`: `ldr x8,[x0,#0x228]` / `ldp s0,s1,[x8]` / `ldr s2,[x8,#8]` / `ret` |
-| actor rotation component | `0x218` | `0x238` | component accessor @ `0xFD8709C`; field setters @ `0xFD8FD90` (`+0`), `0xFD8FD9C` (`+4`), `0xFD8FDA8` (`+8`), `0xFD8FDB4` (`+0xc`) — current pitch/yaw then previous, so the `Vec2` is at `+0` |
-| camera rotation | `0x28` | `0x28` | unchanged, see the tick body above |
+| Field | 1.26.50 | 1.26.62 | 1.26.70 | Evidence |
+|---|---|---|---|---|
+| state vector component | `0x208` | `0x228` | `0x230` | `Vec3` getter: 1.26.62 @ `0xFD8ED18` (`ldr x8,[x0,#0x228]` / `ldp s0,s1,[x8]` / `ldr s2,[x8,#8]` / `ret`), 1.26.70 @ `0xF56AC98` (same shape, `#0x230`) |
+| actor rotation component | `0x218` | `0x238` | `0x240` | field setters: 1.26.62 @ `0xFD8FD90` (`+0`), `0xFD8FD9C` (`+4`), `0xFD8FDA8` (`+8`), `0xFD8FDB4` (`+0xc`); 1.26.70 @ `0xF56BE78` (same three setters, `#0x240`) — current pitch/yaw then previous, so the `Vec2` is at `+0` |
+| camera rotation | `0x28` | `0x28` | `0x28` | unchanged in both builds, see the tick bodies above |
 
 ### Diagnostics
 
@@ -105,11 +113,12 @@ shipped as its own `.levipack`.
 
 | Package | Game build | Version |
 |---|---|---|
-| `RealisticHeadBob.levipack` | 1.26.62.1 | 2.0.0-1.26.62 |
+| `RealisticHeadBob-1.26.62.levipack` | 1.26.62.1 | 2.4.0-1.26.62 |
+| `RealisticHeadBob-1.26.70.levipack` | 1.26.70.3 | 2.4.0-1.26.70 |
 
-Built by `.github/workflows/build-headbob.yml` with xmake, exactly like the
-original project. Actor offsets (`0x228` / `0x238`) and both signatures are
-pinned to 1.26.62 and verified against that library - see
+Built by `.github/workflows/build-headbob.yml` with xmake (matrix over
+`--mcver`), one package per game build. Actor offsets and both signatures are
+pinned per build and verified against that build's library - see
 [`headbob/README.md`](headbob/README.md).
 
 CameraOverhaul above is unchanged and independently installable; the two share
