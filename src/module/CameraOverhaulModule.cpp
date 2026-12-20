@@ -91,6 +91,15 @@ Quat quatNormalize(const Quat& q) {
     return Quat{q.x / n, q.y / n, q.z / n, q.w / n};
 }
 
+cameraoverhaul::sdk::Vec3 quatRotate(const Quat& q, float vx, float vy, float vz) {
+    const float tx = 2.0f * (q.y * vz - q.z * vy);
+    const float ty = 2.0f * (q.z * vx - q.x * vz);
+    const float tz = 2.0f * (q.x * vy - q.y * vx);
+    return {vx + q.w * tx + (q.y * tz - q.z * ty),
+            vy + q.w * ty + (q.z * tx - q.x * tz),
+            vz + q.w * tz + (q.x * ty - q.y * tx)};
+}
+
 float hashNoise(int i, int seed) {
     std::uint32_t h = static_cast<std::uint32_t>(i) * 374761393u
                     + static_cast<std::uint32_t>(seed) * 668265263u;
@@ -277,21 +286,42 @@ void CameraOverhaulModule::applyToCamera(void* cameraComponent) {
         return;
     }
 
-    if (std::fabs(pitchBias) < 1e-6f &&
-        std::fabs(yawBias) < 1e-6f &&
-        std::fabs(rollBias) < 1e-6f) {
-        return;
-    }
-
     pitchBias = clampf(pitchBias, -0.7f, 0.7f);
     yawBias   = clampf(yawBias, -0.7f, 0.7f);
     rollBias  = clampf(rollBias, -0.7f, 0.7f);
 
-    Quat delta = axisAngle(1.0f, 0.0f, 0.0f, pitchBias);
-    if (yawBias != 0.0f)  delta = quatMul(delta, axisAngle(0.0f, 1.0f, 0.0f, yawBias));
-    if (rollBias != 0.0f) delta = quatMul(delta, axisAngle(0.0f, 0.0f, 1.0f, rollBias));
+    // Pitch and yaw compose with the camera exactly like before, so the game's
+    // own effects (camera shake included) still wobble the view on those axes.
+    // Roll is owned by this mod: whatever roll the game added - shake rolls the
+    // camera too - is taken back off around the current view axis and our bank
+    // is re-applied on top, so shake can never disturb or interrupt the roll.
+    Quat composed = *quat;
+    if (pitchBias != 0.0f) composed = quatMul(composed, axisAngle(1.0f, 0.0f, 0.0f, pitchBias));
+    if (yawBias != 0.0f)   composed = quatMul(composed, axisAngle(0.0f, 1.0f, 0.0f, yawBias));
 
-    *quat = quatNormalize(quatMul(*quat, delta));
+    const cameraoverhaul::sdk::Vec3 rollAxis = quatRotate(composed, 0.0f, 0.0f, 1.0f);
+    const cameraoverhaul::sdk::Vec3 up = quatRotate(composed, 0.0f, 1.0f, 0.0f);
+
+    // Signed roll around the view axis between the horizon-up reference and the
+    // camera's current up; subtracting it removes every roll we did not make.
+    float targetRoll = rollBias;
+    float hx = -rollAxis.x * rollAxis.y;
+    float hy = 1.0f - rollAxis.y * rollAxis.y;
+    float hz = -rollAxis.z * rollAxis.y;
+    const float hLen = std::sqrt(hx * hx + hy * hy + hz * hz);
+    if (hLen > 0.05f) {
+        hx /= hLen;
+        hy /= hLen;
+        hz /= hLen;
+        const float dotHU = clampf(hx * up.x + hy * up.y + hz * up.z, -1.0f, 1.0f);
+        const float crossV = (hy * up.z - hz * up.y) * rollAxis.x
+                           + (hz * up.x - hx * up.z) * rollAxis.y
+                           + (hx * up.y - hy * up.x) * rollAxis.z;
+        targetRoll -= std::atan2(crossV, dotHU);
+    }
+
+    const Quat delta = axisAngle(rollAxis.x, rollAxis.y, rollAxis.z, targetRoll);
+    *quat = quatNormalize(quatMul(delta, composed));
 }
 
 void CameraOverhaulModule::onTick(void* playerPtr) {
